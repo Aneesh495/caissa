@@ -15,5 +15,10 @@ int main(){try {
     auto initial=Position::start();if(parse_san(initial,"e4#"))throw std::runtime_error("incorrect mate marker accepted");
     auto annotated=Game::parse("{Opening note} 1.e4! e5 $2 *");auto annotated_copy=Game::parse(annotated.pgn());
     if(annotated_copy.nodes[0].comment!="Opening note"||annotated_copy.nodes[1].nags!=std::vector<int>{1}||annotated_copy.nodes[2].nags!=std::vector<int>{2})throw std::runtime_error("annotation or leading comment lost");
+    const auto plain=Game::parse("[Event \"UTF-8 import\"]\r\n\r\n1.e4 e5 *");
+    const auto bom=Game::parse("\xEF\xBB\xBF" "[Event \"UTF-8 import\"]\r\n\r\n1.e4 e5 *");
+    if(bom.pgn()!=plain.pgn())throw std::runtime_error("UTF-8 signature changed the game");
+    const auto withWindowsComment=Game::parse("1.e4 ; first move\r\ne5 *");
+    if(withWindowsComment.nodes[1].comment!=" first move")throw std::runtime_error("CRLF leaked into PGN comment");
     std::cout<<"SAN, nested variations, comments and deterministic PGN export passed\n";
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
