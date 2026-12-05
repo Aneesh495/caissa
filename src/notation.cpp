@@ -32,14 +32,17 @@ enum class TokenKind {symbol,number,comment,nag,open,close,tag,end};
 struct Token {TokenKind kind;std::string value;std::size_t offset;};
 class Lexer {
 public:
-    explicit Lexer(std::string_view source):source_(source){}
+    explicit Lexer(std::string_view source):source_(source) {
+        // Some text editors prefix exported PGN files with a UTF-8 BOM.
+        if(source_.starts_with("\xEF\xBB\xBF"))offset_=3;
+    }
     Token next() {
         while(offset_<source_.size()&&std::isspace(static_cast<unsigned char>(source_[offset_])))++offset_;
         if(offset_==source_.size())return {TokenKind::end,"",offset_};
         std::size_t begin=offset_;char c=source_[offset_++];
         if(c=='(')return {TokenKind::open,"",begin};if(c==')')return {TokenKind::close,"",begin};
         if(c=='{'||c==';') {
-            auto end=source_.find(c=='{'?'}':'\n',offset_);
+            auto end=c=='{'?source_.find('}',offset_):source_.find_first_of("\r\n",offset_);
             if(end==std::string_view::npos){if(c=='{')fail("unclosed comment",begin);end=source_.size();}
             if(end-offset_>4096)fail("comment exceeds 4096 bytes",begin);
             std::string text(source_.substr(offset_,end-offset_));offset_=std::min(end+1,source_.size());return {TokenKind::comment,text,begin};
