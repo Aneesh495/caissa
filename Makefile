@@ -1,4 +1,6 @@
 BUILD ?= build
+CMAKE ?= cmake
+CTEST ?= $(if $(findstring /,$(CMAKE)),$(dir $(CMAKE))ctest,ctest)
 JOBS ?= 4
 RUN_ID ?= diagnostic
 PROFILE ?= diagnostic
@@ -28,10 +30,10 @@ bootstrap:
 doctor:
 	uv run --frozen --extra oracle python tools/doctor.py
 build:
-	cmake -S . -B $(BUILD) -G Ninja -DCMAKE_BUILD_TYPE=Release -DCAISSA_NETWORK_WIDTH=$(WIDTH)
-	cmake --build $(BUILD) -j $(JOBS)
+	$(CMAKE) -S . -B "$(BUILD)" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCAISSA_NETWORK_WIDTH=$(WIDTH)
+	$(CMAKE) --build "$(BUILD)" -j $(JOBS)
 test: build
-	ctest --test-dir $(BUILD) --output-on-failure
+	$(CTEST) --test-dir "$(BUILD)" --output-on-failure --no-tests=error
 lab-test: test
 	$(PYTHON) tools/check_perft.py --engine $(BUILD)/caissa
 	$(PYTHON) -m tests.statistics_test
