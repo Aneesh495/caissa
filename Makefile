@@ -69,7 +69,7 @@ acceptance:
 	$(PYTHON) -m tools.acceptance --run-id $(RUN_ID) --profile $(PROFILE)
 verify:
 	@test -n "$(EVIDENCE)" -a -n "$(SOURCE_COMMIT)" || (echo 'EVIDENCE and trusted SOURCE_COMMIT are required'; exit 2)
-	$(PYTHON) -m verification.verify $(EVIDENCE) --checkout $(CHECKOUT) --expected-commit $(SOURCE_COMMIT) --profile $(PROFILE) $(if $(EVIDENCE_INPUTS_SHA256),--expected-inputs-sha256 $(EVIDENCE_INPUTS_SHA256),) $(if $(VERIFY_REPLAY_DIR),--replay-output $(VERIFY_REPLAY_DIR),)
+	$(PYTHON) -m verification.verify "$(EVIDENCE)" --checkout "$(CHECKOUT)" --expected-commit "$(SOURCE_COMMIT)" --profile "$(PROFILE)" $(if $(EVIDENCE_INPUTS_SHA256),--expected-inputs-sha256 "$(EVIDENCE_INPUTS_SHA256)",) $(if $(VERIFY_REPLAY_DIR),--replay-output "$(VERIFY_REPLAY_DIR)",)
 release:
 	@test "$(PROFILE)" = full || (echo 'Release requires PROFILE=full and independently verified full evidence'; exit 2)
 	$(MAKE) verify PROFILE=full EVIDENCE=$(EVIDENCE) SOURCE_COMMIT=$(SOURCE_COMMIT) CHECKOUT=$(CHECKOUT)
