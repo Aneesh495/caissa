@@ -72,8 +72,8 @@ verify:
 	$(PYTHON) -m verification.verify "$(EVIDENCE)" --checkout "$(CHECKOUT)" --expected-commit "$(SOURCE_COMMIT)" --profile "$(PROFILE)" $(if $(EVIDENCE_INPUTS_SHA256),--expected-inputs-sha256 "$(EVIDENCE_INPUTS_SHA256)",) $(if $(VERIFY_REPLAY_DIR),--replay-output "$(VERIFY_REPLAY_DIR)",)
 release:
 	@test "$(PROFILE)" = full || (echo 'Release requires PROFILE=full and independently verified full evidence'; exit 2)
-	$(MAKE) verify PROFILE=full EVIDENCE=$(EVIDENCE) SOURCE_COMMIT=$(SOURCE_COMMIT) CHECKOUT=$(CHECKOUT)
-	$(PYTHON) -m tools.package_release --evidence $(EVIDENCE) --commit $(SOURCE_COMMIT) --inputs-sha256 "$(EVIDENCE_INPUTS_SHA256)"
+	$(MAKE) verify PROFILE=full EVIDENCE="$(EVIDENCE)" SOURCE_COMMIT="$(SOURCE_COMMIT)" CHECKOUT="$(CHECKOUT)"
+	$(PYTHON) -m tools.package_release --evidence "$(EVIDENCE)" --commit "$(SOURCE_COMMIT)" --inputs-sha256 "$(EVIDENCE_INPUTS_SHA256)"
 
 .PHONY: profile
 profile: build
