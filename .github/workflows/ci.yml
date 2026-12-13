@@ -112,6 +112,7 @@ jobs:
       - name: Docs and packaging
         run: |
           python tools/check_docs.py
+          python tests/release_source_test.py
           cmake --install build --prefix runs/package
           test -x runs/package/bin/caissa
           runs/package/bin/caissa --version
