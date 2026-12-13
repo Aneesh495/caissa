@@ -23,7 +23,7 @@ WORKERS ?= 4
 MATCH_CONFIG ?= config/arena-demo.json
 ARENA_DIR ?= runs/arena-demo
 PYTHON ?= .venv/bin/python
-.PHONY: bootstrap doctor build test lab-test data selfplay train export-net arena strength-report perft demo bench stress docs acceptance verify release
+.PHONY: bootstrap doctor build test lab-test data selfplay train export-net arena strength-report perft demo bench stress docs acceptance verify release release-source-test
 bootstrap:
 	uv sync --frozen --extra oracle
 	npm ci --ignore-scripts
@@ -34,7 +34,7 @@ build:
 	$(CMAKE) --build "$(BUILD)" -j $(JOBS)
 test: build
 	$(CTEST) --test-dir "$(BUILD)" --output-on-failure --no-tests=error
-lab-test: test
+lab-test: test release-source-test
 	$(PYTHON) tools/check_perft.py --engine $(BUILD)/caissa
 	$(PYTHON) -m tests.statistics_test
 	$(PYTHON) tests/format_controls.py --engine $(BUILD)/caissa --network $(NETWORK)
@@ -70,6 +70,8 @@ acceptance:
 verify:
 	@test -n "$(EVIDENCE)" -a -n "$(SOURCE_COMMIT)" || (echo 'EVIDENCE and trusted SOURCE_COMMIT are required'; exit 2)
 	$(PYTHON) -m verification.verify "$(EVIDENCE)" --checkout "$(CHECKOUT)" --expected-commit "$(SOURCE_COMMIT)" --profile "$(PROFILE)" $(if $(EVIDENCE_INPUTS_SHA256),--expected-inputs-sha256 "$(EVIDENCE_INPUTS_SHA256)",) $(if $(VERIFY_REPLAY_DIR),--replay-output "$(VERIFY_REPLAY_DIR)",)
+release-source-test:
+	$(PYTHON) tests/release_source_test.py
 release:
 	@test "$(PROFILE)" = full || (echo 'Release requires PROFILE=full and independently verified full evidence'; exit 2)
 	$(MAKE) verify PROFILE=full EVIDENCE="$(EVIDENCE)" SOURCE_COMMIT="$(SOURCE_COMMIT)" CHECKOUT="$(CHECKOUT)"
