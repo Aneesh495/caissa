@@ -4,6 +4,8 @@ An original C++23 UCI chess engine for standard chess and Chess960. Analyze a
 position in the offline browser board, play the engine's suggested lines, and
 export your variations as PGN.
 
+**Engineering essay:** [The chess engine that benched its neural net](https://aneeshkrishna.dev/writing/caissa/)
+
 [macOS arm64](https://github.com/Aneesh495/caissa/releases/download/v0.1.0/caissa-0.1.0-macos-arm64.tar.gz) · [Linux x86-64](https://github.com/Aneesh495/caissa/releases/download/v0.1.0/caissa-0.1.0-linux-x86_64.tar.gz) · [Two-minute demo](docs/DEMO.md) · [Release notes and checksums](https://github.com/Aneesh495/caissa/releases/tag/v0.1.0)
 
 ![Caissa's analysis board showing a mate in three, three candidate lines, and live search statistics](docs/images/release-analysis.png)
