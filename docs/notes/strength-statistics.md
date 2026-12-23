@@ -15,3 +15,67 @@ For score probability p, relative Elo is `400 log10(p/(1-p))`. This monotone tra
 Derived floating-point Elo transforms allow 1e-8 absolute arithmetic tolerance; counts and censored endpoint strings remain exact. This accommodates independent summation rounding without changing any statistically meaningful endpoint. Full contribution verification refuses protocols below 2000 pairs, estimated gain 50 or a strictly positive lower limit. A censored all-win estimate can satisfy the endpoint only when its independently guarded lower interval does. Failed contribution is an explicit rejection with its observed statistics retained.
 
 The checker separately reproduced the warm unrestricted Stockfish all-loss sample, the strength-limited sample and the negative larger neural pilot. Synthetic integration campaigns exercise rejections for malformed PVs, changed actual go budgets, swapped colors and missing raw observations. Synthetic games remain integration evidence and never count as measured engine strength.
+
+## Contrasts between two matched campaigns
+
+The standalone, read-only `arena.compare` diagnostic compares the match
+scores of two finished campaigns evaluated on the same openings. It checks
+the declared pair counts, journal identities, complete color-reversed games, opening identities,
+initial positions, opening moves and repeat counts. It refuses missing
+or mismatched clusters instead of silently comparing a favorable subset.
+It streams each journal, retaining opening-cluster totals rather than all
+recorded moves in memory.
+First independently replay each campaign as usual; this tool does not
+authenticate the source or verify played moves.
+
+For each shared opening, let L and R be the summed game points and n the
+number of games in each campaign. The contrast is sum(L − R) / sum(n).
+A bootstrap draw keeps both campaigns' scores and all repeats of an opening
+together. The existing 20,000-resample, seed-104729 convention applies; if
+the distribution collapses, the guard uses a weighted Hoeffding radius for
+a contrast in [−1, 1]. This is a conditional opening-sample interval, not
+a guarantee of population coverage or an absolute Elo measurement.
+
+The report also includes:
+
+- A counterfactual independent-campaign bootstrap standard deviation, solely
+  to reveal the effect of shared openings. This is not a second valid interval.
+- The minimum and maximum contrast after omitting one opening family, an
+  influence diagnostic (not a confidence interval).
+- Exact score contrast bounds if every time-loss game could instead be a
+  win or loss. Actual forfeits remain in the observed result; this is not
+  evidence of what would have happened without time losses.
+
+### Reproduction with the v0.1.0 release data
+
+Unpack the published [strength archive](https://github.com/Aneesh495/caissa/releases/tag/v0.1.0)
+and check its SHA-256 against the release's SHA256SUMS
+(`70a79ed74fce151dcc7e3d36a237d5526f046ec09d87d759515a158ae8095cee`).
+After the existing independent replay, run:
+
+```sh
+evidence=caissa-0.1.0-strength
+python -m arena.compare "$evidence/skill0" "$evidence/full"
+```
+
+Reanalysis of all 192 recorded games (48 matched opening families, two
+colors per setting):
+
+| Diagnostic | Result |
+|---|---:|
+| Score, Skill Level 0 | 96.875% |
+| Score, unrestricted | 16.146% |
+| Matched contrast | +80.729 percentage points |
+| Matched 95% percentile interval | [71.875, 88.542] pp |
+| Paired bootstrap standard deviation | 4.310 pp |
+| Counterfactual independent standard deviation | 4.002 pp |
+| Leave-one-opening-out range | [80.319, 82.447] pp |
+| Score contrast under arbitrary time-loss recoding | [80.729, 84.896] pp |
+
+The independent resampling calculation understated the matched bootstrap
+standard deviation by about 7% in this dataset. This is not a universal
+direction: positive correlation between the two campaigns can instead make
+matched comparisons more precise. The four unrestricted-opponent time losses
+cannot erase the observed contrast under any binary recoding. No new games
+were played; the reported conditions, original summaries, acceptance
+criteria and calibration limitations are unchanged.
