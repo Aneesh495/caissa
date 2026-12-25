@@ -34,6 +34,7 @@ jobs:
           cmake --build build -j 4
           ctest --test-dir build --output-on-failure
           python tools/check_perft.py
+          python -m tests.perft_fixture_controls
           ./build/network_test models/diagnostic-v2.cai 10000
           ./build/network_test models/residual-prefix-diagnostic.cai 10000
           ./build/accumulator_stack_test models/residual-prefix-diagnostic.cai 10000
