@@ -1,12 +1,14 @@
 """Check the declared Caissa source revision in a downloaded tar archive."""
 
 import argparse
+import hashlib
 import json
 import re
 import tarfile
 from pathlib import Path, PurePosixPath
 
 COMMIT = re.compile(r"[0-9a-f]{40}")
+SHA256 = re.compile(r"[0-9a-f]{64}")
 MANIFESTS = {"SOURCE_COMMIT", "RELEASE.json"}
 MAX_METADATA = 64 * 1024
 
@@ -46,10 +48,18 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("--expected-commit", required=True, help="Trusted full source commit")
+    parser.add_argument("--expected-sha256", help="Trusted SHA-256 of the complete archive")
     args = parser.parse_args()
     if COMMIT.fullmatch(args.expected_commit) is None:
         parser.error("--expected-commit must be a full lowercase Git SHA")
+    if args.expected_sha256 is not None and SHA256.fullmatch(args.expected_sha256) is None:
+        parser.error("--expected-sha256 must be a full lowercase SHA-256")
     try:
+        if args.expected_sha256 is not None:
+            with args.archive.open("rb") as stream:
+                actual = hashlib.file_digest(stream, "sha256").hexdigest()
+            if actual != args.expected_sha256:
+                raise ValueError(f"archive SHA-256 {actual}; expected {args.expected_sha256}")
         revisions = declared_revisions(args.archive)
         for name, revision in revisions.items():
             if revision != args.expected_commit:

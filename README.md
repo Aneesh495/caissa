@@ -46,6 +46,8 @@ interval of −470 to −261. The figures describe these match conditions.
 - The experimental evaluator updates two king-relative accumulators as pieces move. Three training seeds used data from 229,582 original self-play games. The selected model lost its matched strength comparison, so the release defaults to classical evaluation. [Neural inference](src/network.cpp) · [Model card](docs/MODEL_CARD.md)
 - The match arena pairs both colors from each opening and independently replays games and result statistics. [Arena](arena/run.py) · [Architecture](docs/ARCHITECTURE.md)
 
+[Release archive provenance and checksum verification](docs/RELEASE_PROVENANCE.md)
+
 ## Build from source
 
 Use a C++23 compiler, CMake 3.25 or newer, and Ninja.
