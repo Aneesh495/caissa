@@ -9,6 +9,34 @@ POSITION_COUNT = 20
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def position_identity(fen, chess960):
+    """Canonical board fields for cohort diversity, ignoring move clocks/depth."""
+    fields = fen.split()
+    if len(fields) != 6:
+        raise ValueError("perft position requires six FEN fields")
+    placement, turn, rights, ep = fields[:4]
+    ranks = placement.split("/")
+    if len(ranks) != 8 or turn not in ("w", "b"):
+        raise ValueError("invalid perft board or side")
+    expanded = []
+    for rank in ranks:
+        cells = []
+        for symbol in rank:
+            if symbol in "12345678":
+                cells.extend("." * int(symbol))
+            elif symbol in "PNBRQKpnbrqk":
+                cells.append(symbol)
+            else:
+                raise ValueError("invalid perft piece placement")
+        if len(cells) != 8:
+            raise ValueError("invalid perft rank width")
+        expanded.append("".join(cells))
+    # Native position parsing remains responsible for legality and variant-
+    # specific castling aliases. This key rejects copied board encodings,
+    # whitespace/rank-run changes and reordered identical castling fields.
+    return (chess960, tuple(expanded), turn, "".join(sorted(rights)), ep)
+
+
 def validate_fixture(data):
     if not isinstance(data, dict) or not isinstance(data.get("positions"), list):
         raise ValueError("perft fixture requires a position list")
@@ -16,6 +44,7 @@ def validate_fixture(data):
     if len(rows) != POSITION_COUNT:
         raise ValueError(f"expected {POSITION_COUNT} frozen perft positions")
     seen = set()
+    positions = set()
     for row in rows:
         if not isinstance(row, dict) or set(row) != {"id", "fen", "depth", "nodes", "chess960"}:
             raise ValueError("invalid perft row fields")
@@ -26,7 +55,11 @@ def validate_fixture(data):
             raise ValueError("invalid perft position or variant")
         if type(row["depth"]) is not int or row["depth"] < 1 or type(row["nodes"]) is not int or row["nodes"] < 0:
             raise ValueError("invalid perft depth or expected count")
+        key = position_identity(row["fen"], row["chess960"])
+        if key in positions:
+            raise ValueError("perft cohort contains a duplicate position")
         seen.add(identity)
+        positions.add(key)
     return rows
 
 

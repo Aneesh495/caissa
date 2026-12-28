@@ -36,6 +36,11 @@ class PerftFixtureControls(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verify_positions("engine",duplicate)
             run.assert_not_called()
+        # Split an empty rank and reorder castling letters; neither changes
+        # the board state. Distinct variants remain independently supported.
+        second["fen"]=first["fen"].replace("/8/","/44/",1).replace(" KQkq "," qkQK ")
+        with self.assertRaises(ValueError):
+            validate_fixture(duplicate)
 
     def test_never_runs_engine_for_invalid_cohort(self):
         with patch("tools.check_perft.subprocess.run") as run:
