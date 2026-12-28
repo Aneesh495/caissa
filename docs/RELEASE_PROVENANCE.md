@@ -26,9 +26,8 @@ python tools/verify_release_source.py caissa-0.1.0-macos-arm64.tar.gz \
   --expected-sha256 0578100bd05d647afb72d18bed51b70a910042cc8a5d52698a9c23ba621a89b8
 ```
 
-The second command checks the actual downloaded macOS archive; the build
-workflow establishes the build's revision but is not a new independent
-download check. The verifier reads the source marker without extracting
+The native correctness workflow also downloads both immutable platform
+archives on Linux and runs these checks on the fresh bytes. The verifier reads the source marker without extracting
 the archive or executing the binary; the optional digest binds the whole
 archive to the supplied trusted checksum. For subsequent releases, record
 each exact build revision and checksum before publication and verify the

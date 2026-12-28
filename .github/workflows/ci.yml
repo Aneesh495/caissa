@@ -176,3 +176,32 @@ jobs:
             runs/ci-deferred-controls/CONTROLS.json
             build/Testing/Temporary/LastTest.log
           retention-days: 14
+
+  release-provenance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify release source parser controls
+        run: python tests/release_source_test.py
+      - name: Verify the downloaded historical release source and checksums
+        timeout-minutes: 2
+        run: |
+          set -e
+          release_dir=$(mktemp -d)
+          trap 'rm -rf "$release_dir"' EXIT
+          base=https://github.com/Aneesh495/caissa/releases/download/v0.1.0
+          for platform in linux-x86_64 macos-arm64; do
+            archive=caissa-0.1.0-$platform.tar.gz
+            curl --fail --location --silent --show-error --connect-timeout 10 --max-time 30 "$base/$archive" -o "$release_dir/$archive"
+            case "$platform" in
+              linux-x86_64) expected=74778ee1473e7823b4bfb254676998f6dfeb7bdbd539763416091aa5154eb229 ;;
+              macos-arm64) expected=0578100bd05d647afb72d18bed51b70a910042cc8a5d52698a9c23ba621a89b8 ;;
+            esac
+            python tools/verify_release_source.py "$release_dir/$archive" --expected-commit 70d3738a51153554a74984779b5e4b2bbb13cd5d --expected-sha256 "$expected"
+          done
