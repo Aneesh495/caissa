@@ -1,3 +1,4 @@
+import hashlib
 import io
 import json
 import subprocess
@@ -13,7 +14,7 @@ OTHER = "b" * 40
 
 
 class ReleaseSourceTest(unittest.TestCase):
-    def check(self, entries, expected=SOURCE):
+    def check(self, entries, expected=SOURCE, digest=None):
         with tempfile.TemporaryDirectory() as temp:
             artifact = Path(temp) / "caissa-test.tar.gz"
             with tarfile.open(artifact, "w:gz") as archive:
@@ -26,8 +27,12 @@ class ReleaseSourceTest(unittest.TestCase):
                     else:
                         member.size = len(contents)
                         archive.addfile(member, io.BytesIO(contents))
+            command = [sys.executable, str(SCRIPT), str(artifact), "--expected-commit", expected]
+            if digest is not None:
+                trusted = hashlib.sha256(artifact.read_bytes()).hexdigest() if digest == "actual" else digest
+                command.extend(["--expected-sha256", trusted])
             return subprocess.run(
-                [sys.executable, str(SCRIPT), str(artifact), "--expected-commit", expected],
+                command,
                 cwd=temp,
                 capture_output=True,
                 text=True,
@@ -43,6 +48,21 @@ class ReleaseSourceTest(unittest.TestCase):
                 result = self.check(entries)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn(SOURCE, result.stdout)
+
+    def test_archive_digest_and_source_identity_are_both_required(self):
+        entries = [("caissa-platform/SOURCE_COMMIT", (SOURCE + "\n").encode())]
+        valid = self.check(entries, digest="actual")
+        self.assertEqual(valid.returncode, 0, valid.stderr)
+        wrong_bytes = self.check(entries, digest="0" * 64)
+        self.assertEqual(wrong_bytes.returncode, 2)
+        self.assertIn("archive SHA-256", wrong_bytes.stderr)
+        self.assertEqual(wrong_bytes.stdout, "")
+        wrong_source = self.check(entries, expected=OTHER, digest="actual")
+        self.assertEqual(wrong_source.returncode, 2)
+        self.assertIn("declares", wrong_source.stderr)
+        bad_digest = self.check(entries, digest="not-a-digest")
+        self.assertEqual(bad_digest.returncode, 2)
+        self.assertIn("full lowercase SHA-256", bad_digest.stderr)
 
     def test_mismatch_is_not_reported_as_a_verified_release(self):
         result = self.check([("caissa-platform/SOURCE_COMMIT", SOURCE.encode())], expected=OTHER)
