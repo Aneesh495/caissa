@@ -113,13 +113,16 @@ async function route(request: IncomingMessage, response: ServerResponse): Promis
   const resource = staticFiles[path]; if (!resource) throw new RequestError('Page not found.', 404);
   const bytes = await readFile(resolve(resource[0])); response.writeHead(200, { 'Content-Type': resource[1], 'Cache-Control': 'no-store' }); response.end(bytes);
 }
-const server = createServer((request, response) => {
+// The managed container ingress appends its own routing metadata. Keep the
+// parser bounded, but accommodate ordinary browser and API requests reaching
+// the hosted edge (the local loopback default remains unchanged).
+const server = createServer({ maxHeaderSize: hosted ? 64 * 1024 : 16 * 1024 }, (request, response) => {
   void route(request, response).catch((error: unknown) => {
     if (response.headersSent) { response.end(); return; }
     const known = error instanceof RequestError; json(response, known ? error.status : 500, { error: known ? error.message : 'Local service failed.' });
   });
 });
 server.maxConnections = 64;
-server.requestTimeout = 10000; server.headersTimeout = 5000; server.maxHeadersCount = 32;
+server.requestTimeout = 10000; server.headersTimeout = 5000; server.maxHeadersCount = hosted ? 64 : 32;
 server.listen(port, hosted ? '0.0.0.0' : '127.0.0.1', () => console.log(hosted ? `Caissa public demo listening on port ${port}` : `Caissa analysis: ${allowedOrigin}`));
 for (const signal of ['SIGTERM', 'SIGINT'] as const) process.on(signal, () => { shutdown(); server.close(); setTimeout(() => process.exit(0), 500).unref(); });
