@@ -1,0 +1,26 @@
+name: Public chess demo smoke
+on:
+  deployment_status:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: caissa-public-chess-demo
+  cancel-in-progress: true
+jobs:
+  production:
+    if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && (github.event.deployment.environment == 'Production' || github.event.deployment.environment == 'production'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --only-shell chromium
+      - run: node tests/hosted-demo.mjs
+        env:
+          CAISSA_TEST_ORIGIN: https://caissa-sooty.vercel.app
