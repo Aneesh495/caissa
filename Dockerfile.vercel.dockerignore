@@ -1,0 +1,15 @@
+**
+!Dockerfile.vercel
+!package.json
+!package-lock.json
+!tsconfig.json
+!include/
+!include/**
+!src/
+!src/**
+!apps/
+!apps/main.cpp
+!analysis-service/
+!analysis-service/**
+!web/
+!web/**

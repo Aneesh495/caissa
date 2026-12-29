@@ -4,7 +4,7 @@ interface TreeNode { id: number; parent: number; fen: string; san: string; uci: 
 interface Game { initial: string; chess960: boolean; result: string; tags: Record<string, string>; nodes: TreeNode[]; pgn?: string; }
 interface PositionState { fen: string; check: boolean; moves: string[]; }
 interface Line { depth?: number; seldepth?: number; multipv?: number; scoreType?: string; score?: number; nodes?: number; nps?: number; pv?: string[]; bound?: string; }
-interface Session { token: string; session: string; engine: string; evaluation: string; }
+interface Session { token: string; session: string; engine: string; evaluation: string; hosted?: boolean; }
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const symbols: Record<string, string> = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟', k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
 const names: Record<string, string> = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' };
@@ -270,8 +270,17 @@ element('first').addEventListener('click', () => safe(() => selectNode(0))); ele
 element('next').addEventListener('click', () => safe(() => selectNode(node().children[0] ?? current))); element('last').addEventListener('click', () => safe(async () => { let id = current; while (node(id).children[0] !== undefined) id = node(id).children[0] ?? id; await selectNode(id); }));
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape') { cancel(); selected = undefined; playing++; drawBoard(); } });
 async function boot(): Promise<void> {
-  const response = await fetch('/api/session'); if (!response.ok) throw new Error('Local session unavailable. Reload to retry.'); session = await response.json() as Session;
-  element('engine-label').textContent = `${session.engine} · ${session.evaluation} evaluation`;
+  const response = await fetch('/api/session'); if (!response.ok) throw new Error('Analysis service unavailable. Reload to retry.'); session = await response.json() as Session;
+  element('engine-label').textContent = `${session.engine} · ${session.evaluation} evaluation${session.hosted ? ' · Hosted demo' : ''}`;
+  if (session.hosted) {
+    element('lab-label').textContent = 'CAISSA / HOSTED CHESS LABORATORY';
+    element('engine-description').textContent = 'Original Caissa C++ search on the hosted demo. One second per analysis; run locally for longer searches.';
+    for (const [id, max] of [['time', 1000], ['threads', 1], ['multipv', 3], ['hash', 32]] as const) {
+      const select = element<HTMLSelectElement>(id);
+      for (const option of Array.from(select.options)) if (Number(option.value) > max) option.remove();
+      select.value = String(max);
+    }
+  }
   try {
     const saved = localStorage.getItem('caissa-game-v1');
     if (saved && saved.length < 1024 * 1024) {

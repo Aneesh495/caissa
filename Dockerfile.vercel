@@ -1,0 +1,22 @@
+FROM node:24-trixie AS build
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends g++ && rm -rf /var/lib/apt/lists/*
+COPY package.json package-lock.json tsconfig.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY include ./include
+COPY src ./src
+COPY apps/main.cpp ./apps/main.cpp
+COPY analysis-service ./analysis-service
+COPY web ./web
+RUN mkdir -p build && g++ -std=c++23 -O3 -pthread -DCAISSA_NETWORK_WIDTH=64 -Iinclude src/version.cpp src/attacks.cpp src/position.cpp src/position_line.cpp src/movegen.cpp src/reference.cpp src/rules.cpp src/evaluation.cpp src/table.cpp src/search.cpp src/search_probe.cpp src/uci.cpp src/selfplay.cpp src/network.cpp src/network_kernel.cpp src/accumulator_stack.cpp src/state_probe.cpp src/notation.cpp src/serialization.cpp src/protocol_io.cpp apps/main.cpp -o build/caissa
+RUN npm run build
+
+FROM node:24-trixie-slim
+WORKDIR /app
+ENV CAISSA_HOSTED_DEMO=1
+COPY --from=build /app/build/caissa ./build/caissa
+COPY --from=build /app/dist ./dist
+COPY --from=build /app/web ./web
+COPY --from=build /app/package.json ./package.json
+USER node
+CMD ["node", "dist/analysis-service/server.js"]

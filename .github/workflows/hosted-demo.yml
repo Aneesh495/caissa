@@ -1,0 +1,48 @@
+name: Hosted chess demo
+on:
+  pull_request:
+    paths:
+      - 'Dockerfile.vercel'
+      - 'Dockerfile.vercel.dockerignore'
+      - 'analysis-service/**'
+      - 'web/**'
+      - 'tests/hosted-demo.mjs'
+      - 'src/**'
+      - 'include/**'
+      - '.github/workflows/hosted-demo.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'Dockerfile.vercel'
+      - 'Dockerfile.vercel.dockerignore'
+      - 'analysis-service/**'
+      - 'web/**'
+      - 'tests/hosted-demo.mjs'
+      - 'src/**'
+      - 'include/**'
+      - '.github/workflows/hosted-demo.yml'
+permissions:
+  contents: read
+jobs:
+  concrete-demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: docker build -f Dockerfile.vercel -t caissa-demo .
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --only-shell chromium
+      - run: |
+          docker run -d --name caissa-demo --rm -p 127.0.0.1:8765:8765 caissa-demo
+          trap 'docker logs caissa-demo; docker stop caissa-demo' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/api/session >/dev/null; then break; fi
+            if test "$attempt" -eq 30; then exit 1; fi
+            sleep 0.5
+          done
+          node tests/hosted-demo.mjs

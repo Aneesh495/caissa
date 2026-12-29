@@ -55,3 +55,9 @@ Against unrestricted Stockfish 19 it was −286 Elo, with a 95% interval of
 −394 to −206, including four Stockfish time forfeits. The match report
 includes the forfeit sensitivity and instructions to replay the games.
 [Strength report](RELEASE_STRENGTH.md) · [Model card](MODEL_CARD.md)
+
+## Bounded hosted evaluation
+
+The optional `Dockerfile.vercel` container runs the original native classical C++ engine, with a public, stateless analysis API. It limits analyses to one thread, one second, 32 MiB hash and three principal variations; PGN and move paths are bounded. The local application continues to use its private loopback session and longer analyses. The hosted demo does not serve trained weights, accept private credentials or store a game server-side. Browser game storage stays on the visitor's device.
+
+For a local container rehearsal: `docker build -f Dockerfile.vercel -t caissa-demo .` then `docker run --rm -p 127.0.0.1:8765:8765 caissa-demo`. The same board and terminal engine remain available offline in the normal release.
